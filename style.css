@@ -386,6 +386,7 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 .flag-big { display: flex; justify-content: center; margin: 18px 0 8px; min-height: 140px; }
 .flag-big .flag { border-radius: 8px; box-shadow: 0 6px 20px var(--shadow), 0 0 0 1px var(--line); max-width: 100%; }
 .option .flag { margin-right: 4px; }
+.flag-big.small { min-height: 90px; margin: 14px 0 0; }
 
 /* ---------- 右上角：音樂／深淺色／語言 ---------- */
 .controls { display: flex; gap: 6px; align-items: center; }

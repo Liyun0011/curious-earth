@@ -48,6 +48,7 @@
     <div class="toolbar" role="group" aria-label="測驗模式" data-i18n-aria="quiz.modeLabel">
       <button class="chip" data-mode="clue" aria-pressed="true" data-i18n="quiz.modeClue">🔍 看線索猜</button>
       <button class="chip" data-mode="flag" aria-pressed="false" data-i18n="quiz.modeFlag">🚩 看國旗猜</button>
+      <button class="chip" data-mode="both" aria-pressed="false" data-i18n="quiz.modeBoth">🔍＋🚩 線索加國旗</button>
     </div>
     <section class="card" id="quiz" aria-live="polite"></section>
   </div>
@@ -65,7 +66,7 @@ let questions = [];   // [{ fid: "TW", answer: "TW", options: ["TW", "JP", ...],
 let index = 0;
 let score = 0;
 let finished = false;
-let mode = "clue";    // clue：看小知識線索猜；flag：看國旗猜
+let mode = "clue";    // clue：看小知識線索猜；flag：看國旗猜；both：線索和國旗都給（比較簡單）
 const box = document.getElementById("quiz");
 
 function shuffle(arr) {
@@ -118,7 +119,10 @@ function renderQuestion() {
       <div class="bar"><span style="width:${index / TOTAL * 100}%"></span></div>
       ${mode === "flag" ? `
         <h2 class="flag-q">${t("quiz.flagQuestion")}</h2>
-        <div class="flag-big">${flagImg(q.answer, 140)}</div>` : `
+        <div class="flag-big">${flagImg(q.answer, 140)}</div>` : mode === "both" ? `
+        <div class="flag-big small">${flagImg(q.answer, 90)}</div>
+        <h2>${c.emoji} ${c.title}</h2>
+        <p class="clue">${hideName(c.fact, q.answer)}</p>` : `
         <div class="big-emoji" style="margin-top:20px">${c.emoji}</div>
         <h2>${c.title}</h2>
         <p class="clue">${hideName(c.fact, q.answer)}</p>`}

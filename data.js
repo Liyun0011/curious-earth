@@ -982,10 +982,12 @@ async function addSubmission(formData, mode) {
   return { item, published: true };
 }
 
-// 送資料到試算表；Google 太久沒回應（超過 25 秒）就放棄，按鈕不會一直卡在「送出中…」
+// 送資料到試算表；Google 太久沒回應（超過 60 秒）就放棄，按鈕不會一直卡在「送出中…」
+// 等超過 6 秒時先發出 "sheetslow" 事件，讓頁面提示「Google 正在啟動」
 async function postToSheet(payload) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  const slow = setTimeout(() => document.dispatchEvent(new CustomEvent("sheetslow")), 6000);
   try {
     const res = await fetch(SHEET_URL, { method: "POST", body: JSON.stringify(payload), signal: ctrl.signal });
     return await res.json();
@@ -995,6 +997,7 @@ async function postToSheet(payload) {
       : "連線失敗，請檢查網路後再試一次。");
   } finally {
     clearTimeout(timer);
+    clearTimeout(slow);
   }
 }
 

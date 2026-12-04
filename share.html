@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204c">
+<link rel="stylesheet" href="style.css?v=20261204d">
 <!-- 先套用深淺色，避免畫面閃一下 -->
 <script>
   try {
@@ -144,9 +144,9 @@
 
 <footer class="site-footer" data-i18n="footer">地球人的奇妙日常 · 網頁製作期末專題</footer>
 
-<script src="data.js?v=20261204c"></script>
-<script src="i18n.js?v=20261204c"></script>
-<script src="app.js?v=20261204c"></script>
+<script src="data.js?v=20261204d"></script>
+<script src="i18n.js?v=20261204d"></script>
+<script src="app.js?v=20261204d"></script>
 <script>
 const form = document.getElementById("share-form");
 const preview = document.getElementById("preview");
@@ -387,6 +387,12 @@ document.addEventListener("langchange", () => {
   if (lastError) showError(lastError);
   if (successState) showSuccess(successState.item, successState.published, successState.edited);
   if (editingId && !successState) setEditingText();
+});
+
+// 送出超過 6 秒：Google 可能剛睡醒，提示一下
+document.addEventListener("sheetslow", () => {
+  const btn = document.getElementById("submit-btn");
+  if (btn && btn.disabled) btn.textContent = t("share.slow");
 });
 
 /* ===== 編輯模式：網址是 share.html#edit-投稿編號 ===== */

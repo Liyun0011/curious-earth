@@ -21,7 +21,6 @@ const PASS_COL = 10;     // 「編輯密碼」在第 10 欄（J）：平常存�
                          // 第一次用它編輯成功時，就會自動換成加密後的值。
 const CONTINENTS = ['亞洲', '歐洲', '美洲', '非洲', '大洋洲'];
 const CATEGORIES = ['festival', 'daily', 'trivia'];
-const EMOJIS = ['🌏', '🎉', '🍜', '🏠', '🎵', '🤔', '🐾', '🚲', '🍰', '☕', '🍣', '🌶️', '🎎', '🏮', '🎆', '💃', '⚽', '🎨', '📚', '🛕', '🏔️', '🏖️', '🌋', '🌸', '🐉', '🦁', '🐘', '🐟', '🚗', '✈️', '💰', '🗣️'];   // 要跟 data.js 的 EMOJIS 一樣
 
 // 新投稿是否直接公開：true = 送出後馬上出現在圖鑑；false = 要你在試算表勾選「公開」才會出現
 const AUTO_PUBLISH = true;
@@ -97,7 +96,8 @@ function validate(data) {
   if (len(item.country) < 1 || len(item.country) > 30) errors.push('國家／地區需為 1～30 字');
   if (CONTINENTS.indexOf(item.continent) < 0) errors.push('洲別不正確');
   if (CATEGORIES.indexOf(item.category) < 0) errors.push('分類不正確');
-  if (EMOJIS.indexOf(item.emoji) < 0) errors.push('圖示不正確');
+  // 圖示：任何 emoji 都可以（最多 8 個字元、不能有一般文字），網站以後加新圖示就不用改這裡
+  if (!/^\p{Extended_Pictographic}/u.test(item.emoji) || item.emoji.length > 8 || /[\p{L}\p{N}<>]/u.test(item.emoji)) errors.push('圖示不正確');
   if (len(item.title) < 2 || len(item.title) > 20) errors.push('標題需為 2～20 字');
   if (len(item.content) < 20 || len(item.content) > 200) errors.push('內容需為 20～200 字');
   if (data.agree !== 'yes') errors.push('請勾選同意公開分享');

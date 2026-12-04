@@ -183,6 +183,7 @@ const I18N = {
     "err.content": "內容至少要 20 個字（目前 {n} 字）",
     "err.agree": "請勾選同意公開分享",
     "mode.sheet": "已連線 Google 試算表",
+    "mode.syncing": "已連線 Google 試算表（同步中…）",
     "mode.error": "目前連不上試算表，投稿會暫存在這個瀏覽器",
     "mode.local": "示範模式：投稿會存在這個瀏覽器",
 
@@ -393,6 +394,7 @@ const I18N = {
     "err.content": "Please write at least 20 characters (currently {n})",
     "err.agree": "Please tick the box to agree to publishing",
     "mode.sheet": "Connected to Google Sheets",
+    "mode.syncing": "Connected to Google Sheets (syncing…)",
     "mode.error": "Can't reach the sheet — posts will be saved in this browser",
     "mode.local": "Demo mode — posts are saved in this browser",
 

@@ -299,6 +299,8 @@ input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-c
 .mode { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .mode::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--trivia); }
 .mode.server::before { background: var(--daily); }
+.mode.syncing::before { animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .2; } }
 .preview-label { font-size: 13px; letter-spacing: 3px; color: var(--muted); margin: 0 0 8px; }
 .success { text-align: center; padding: 40px 24px; }
 .success .big-emoji { font-size: 56px; }

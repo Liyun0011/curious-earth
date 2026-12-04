@@ -939,10 +939,23 @@ async function fetchSubmissions() {
     if (!res.ok) throw new Error();
     const items = await res.json();
     if (!Array.isArray(items)) throw new Error();
+    try { localStorage.setItem("submissionsCache", JSON.stringify(items)); } catch (e) {}
     return { mode: "sheet", items };
   } catch (e) {
     return { mode: "local", reason: "error", items: loadLocalSubmissions() };
   }
+}
+
+/* Google Apps Script 一陣子沒人用會「睡著」，第一次叫醒要等幾秒。
+   所以先拿上次存在瀏覽器的投稿畫出來（cached: true），背後再抓最新的，抓到後再畫一次。
+   onUpdate 會被呼叫一到兩次。 */
+function loadSubmissions(onUpdate) {
+  if (SHEET_URL) {
+    let cached = [];
+    try { cached = JSON.parse(localStorage.getItem("submissionsCache") || "[]"); } catch (e) {}
+    onUpdate({ mode: "sheet", items: cached, cached: true });
+  }
+  return fetchSubmissions().then(onUpdate);
 }
 
 // formData 來自 <form>；mode 由 fetchSubmissions() 決定

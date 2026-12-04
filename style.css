@@ -507,7 +507,8 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 
 .muted { color: var(--muted); }
 .maker-names { font-size: 18px; }
-.credits { font-size: 14px; color: var(--muted); margin-top: 12px; }
+.credits-table th { width: 8.5em; white-space: nowrap; }
+.credits-table a { color: var(--accent); text-decoration: none; margin-left: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }

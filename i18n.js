@@ -86,7 +86,6 @@ const I18N = {
 
     "card.didYouKnow": "你知道嗎？",
     "card.visitor": "訪客投稿",
-    "card.translated": "由 Google 翻譯",
     "card.edit": "編輯",
     "share.editTitle": "編輯你的投稿",
     "share.editSub": "輸入投稿時設定的編輯密碼，改好後按「儲存修改」。",
@@ -299,7 +298,6 @@ const I18N = {
 
     "card.didYouKnow": "Did you know?",
     "card.visitor": "Visitor post",
-    "card.translated": "Translated by Google",
     "card.edit": "Edit",
     "share.editTitle": "Edit your post",
     "share.editSub": "Enter the password you set when posting, then press \"Save changes\".",

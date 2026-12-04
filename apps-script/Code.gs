@@ -195,14 +195,9 @@ function passHash(password) {
   return hash('curious-earth:pw:' + password);
 }
 
-// 比對加密後的密碼；也接受舊版的格式（舊版把含毫秒的投稿時間算進去，只好把那一秒的 1000 種可能都試一次）
+// 比對加密後的密碼。舊版格式的密碼對不上時，到試算表 J 欄直接打上新密碼就能重設
 function hashMatches(stored, time, password) {
-  if (stored === passHash(password)) return true;
-  const sec = Math.floor(new Date(time).getTime() / 1000) * 1000;
-  for (let ms = 0; ms < 1000; ms++) {
-    if (stored === hash('pw:S' + (sec + ms) + ':' + password)) return true;
-  }
-  return false;
+  return stored === passHash(password);
 }
 
 // SHA-256

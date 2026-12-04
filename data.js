@@ -965,8 +965,7 @@ async function addSubmission(formData, mode) {
 
   if (mode === "sheet") {
     // 用純文字格式送出 JSON，Google Apps Script 才不會擋下跨網域請求
-    const res = await fetch(SHEET_URL, { method: "POST", body: JSON.stringify(item) });
-    const data = await res.json();
+    const data = await postToSheet(item);
     if (!data.ok) throw new Error(data.error || "投稿失敗");
     return { item: data.item, published: data.published };
   }
@@ -983,13 +982,28 @@ async function addSubmission(formData, mode) {
   return { item, published: true };
 }
 
+// 送資料到試算表；Google 太久沒回應（超過 25 秒）就放棄，按鈕不會一直卡在「送出中…」
+async function postToSheet(payload) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    const res = await fetch(SHEET_URL, { method: "POST", body: JSON.stringify(payload), signal: ctrl.signal });
+    return await res.json();
+  } catch (e) {
+    throw new Error(e.name === "AbortError"
+      ? "連線逾時。資料可能已經存好了，請重新整理頁面看看；沒有的話再送一次。"
+      : "連線失敗，請檢查網路後再試一次。");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* ---------- 編輯、刪除投稿：輸入投稿時設定的「編輯密碼」 ---------- */
 async function editSubmission(id, formData, mode) {
   const fields = Object.fromEntries(formData);
   delete fields.agree;
   if (mode === "sheet") {
-    const res = await fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ ...fields, action: "edit", id }) });
-    const data = await res.json();
+    const data = await postToSheet({ ...fields, action: "edit", id });
     if (!data.ok) throw new Error(data.error || "edit failed");
     return data.item;
   }
@@ -1005,8 +1019,7 @@ async function editSubmission(id, formData, mode) {
 
 async function hideSubmission(id, password, mode) {
   if (mode === "sheet") {
-    const res = await fetch(SHEET_URL, { method: "POST", body: JSON.stringify({ action: "hide", id, password }) });
-    const data = await res.json();
+    const data = await postToSheet({ action: "hide", id, password });
     if (!data.ok) throw new Error(data.error || "delete failed");
     return;
   }

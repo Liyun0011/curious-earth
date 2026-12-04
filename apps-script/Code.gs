@@ -3,7 +3,7 @@
    貼到 Google 試算表的「擴充功能 → Apps Script」裡使用，
    設定步驟請看 README.md。
 
-   GET                     → 回傳「公開」有打勾的投稿（最新 50 則，JSON）
+   GET                     → 回傳「公開」有打勾的投稿（最新 50 則，JSON，含中英翻譯）
    GET  ?action=reactions  → 回傳每張卡片的「喜歡」「雞蛋」數
    POST                    → 新增一則投稿（投稿者自己設定編輯密碼）
    POST {action:"edit"}    → 用編輯密碼修改投稿
@@ -14,7 +14,9 @@
 const SHEET_NAME = '投稿';
 const REACTION_SHEET = '反應';
 const REACTION_HEADERS = ['卡片 ID', '喜歡', '雞蛋'];
-const HEADERS = ['時間', '暱稱', '國家', '洲別', '分類', '圖示', '標題', '內容', '公開', '編輯密碼'];
+const HEADERS = ['時間', '暱稱', '國家', '洲別', '分類', '圖示', '標題', '內容', '公開', '編輯密碼',
+                 '英文標題', '英文內容', '中文標題', '中文內容'];
+const TR_COL = 11;      // 翻譯從第 11 欄（K）開始，共 4 欄；由程式自動填，清空就會重新翻譯
 const PUBLIC_COL = 9;    // 「公開」在第 9 欄（I）
 const PASS_COL = 10;     // 「編輯密碼」在第 10 欄（J）：平常存加密後的值。
                          // 想幫某則投稿設定或重設密碼：直接在 J 欄打上新密碼（明碼），
@@ -45,13 +47,35 @@ function doGet(e) {
   const last = sheet.getLastRow();
   if (last < 2) return json([]);
 
-  const rows = sheet.getRange(2, 1, last - 1, PUBLIC_COL).getValues();
-  const items = rows
-    .filter(r => r[PUBLIC_COL - 1] === true && r[1] !== '')
-    .map(rowToItem)
-    .reverse()
-    .slice(0, 50);
+  const rows = sheet.getRange(2, 1, last - 1, TR_COL + 3).getValues();
+  const items = [];
+  for (let i = rows.length - 1; i >= 0 && items.length < 50; i--) {
+    const r = rows[i];
+    if (r[PUBLIC_COL - 1] !== true || r[1] === '') continue;
+    const item = rowToItem(r);
+    let tr = r.slice(TR_COL - 1, TR_COL + 3).map(String);
+    // 還沒翻譯過（或編輯後被清空）：現在翻，存回試算表，下次就不用再翻
+    if (tr.some(v => v === '')) {
+      tr = translatePost(item.title, item.content);
+      if (tr) sheet.getRange(i + 2, TR_COL, 1, 4).setValues([tr.map(safe)]);
+    }
+    if (tr) item.tr = { en: { title: tr[0], content: tr[1] }, zh: { title: tr[2], content: tr[3] } };
+    items.push(item);
+  }
   return json(items);
+}
+
+// 中文投稿翻成英文、英文（或其他語言）投稿翻成繁體中文；失敗就回傳 null，下次再試
+function translatePost(title, content) {
+  try {
+    const isChinese = /[\u4e00-\u9fff]/.test(title + content);
+    if (isChinese) {
+      return [LanguageApp.translate(title, '', 'en'), LanguageApp.translate(content, '', 'en'), title, content];
+    }
+    return [title, content, LanguageApp.translate(title, '', 'zh-TW'), LanguageApp.translate(content, '', 'zh-TW')];
+  } catch (err) {
+    return null;
+  }
 }
 
 function rowToItem(r) {
@@ -116,7 +140,7 @@ function addPost(data) {
   try {
     const now = new Date();
     const sheet = getSheet();
-    sheet.getRange(1, PASS_COL).setValue('編輯密碼').setFontWeight('bold');
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
     item.id = 'S' + now.getTime();
     sheet.appendRow([
       now, safe(item.nickname), safe(item.country), item.continent, item.category,
@@ -167,6 +191,7 @@ function editPost(data) {
       safe(item.nickname), safe(item.country), item.continent, item.category,
       item.emoji, safe(item.title), safe(item.content)
     ]]);
+    sheet.getRange(found.row, TR_COL, 1, 4).setValues([['', '', '', '']]);   // 內容改了，翻譯清空，下次讀取時重新翻
     const result = rowToItem([found.values[0], item.nickname, item.country, item.continent,
                               item.category, item.emoji, item.title, item.content]);
     return { ok: true, item: result };

@@ -415,26 +415,41 @@ function submissionId(s) {
   return s.id || "S" + (Date.parse(String(s.created_at).replace(" ", "T")) || 0);
 }
 
+// 投稿用哪個語言顯示：有 Google 翻譯就用目前語言的版本
+function submissionText(s) {
+  const tr = s.tr && s.tr[LANG];
+  const code = CODES.find(c => COUNTRIES[c].name === s.country || COUNTRIES[c].en.toLowerCase() === String(s.country).toLowerCase());
+  return {
+    title: tr ? tr.title : s.title,
+    content: tr ? tr.content : s.content,
+    country: code ? countryName(code) : s.country,
+    // 顯示的是翻譯（不是原文）時，標註一下
+    translated: Boolean(tr && (tr.title !== s.title || tr.content !== s.content))
+  };
+}
+
 function submissionCard(s, withActions = true) {
   const cat = CATEGORIES[s.category] ? s.category : "daily";
   const id = submissionId(s);
+  const tx = submissionText(s);
   return `
     <article class="card entry pop community" data-tune="${cat}">
       <div class="entry-top">
         <span class="big-emoji">${escapeHTML(s.emoji)}</span>
         <span class="by">${t("card.visitor")}</span>
       </div>
-      <h2>${escapeHTML(s.country)}</h2>
+      <h2>${escapeHTML(tx.country)}</h2>
       <div class="meta"><span>${escapeHTML(contName(s.continent))}</span><span class="tag ${cat}">${catName(cat)}</span></div>
-      <h3>${escapeHTML(s.title)}</h3>
-      <p>${escapeHTML(s.content)}</p>
+      <h3>${escapeHTML(tx.title)}</h3>
+      <p>${escapeHTML(tx.content)}</p>
+      ${tx.translated ? `<small class="translated">🌐 ${t("card.translated")}</small>` : ""}
       <div class="author-row">
         ${withActions ? `<a class="edit-link" href="share.html#edit-${escapeHTML(id)}">✏️ ${t("card.edit")}</a>` : ""}
         <span class="author">— ${escapeHTML(s.nickname)}</span>
       </div>
       ${withActions ? cardActions(id, {
         tune: cat,
-        share: { title: s.title, text: `${s.country}｜${s.title}`, page: "culture.html", hash: "community" }
+        share: { title: tx.title, text: `${tx.country}｜${tx.title}`, page: "culture.html", hash: "community" }
       }) : ""}
     </article>`;
 }

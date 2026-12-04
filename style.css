@@ -525,8 +525,8 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 .board-wrap { padding: 14px; background: var(--ocean); }
 #board { display: block; width: 100%; max-height: 78vh; user-select: none; -webkit-user-select: none; }
 .board-box { position: relative; }
-.board-box .zoom-ctrl { top: 4px; right: 4px; }
-.board-box .zoom-hint { left: 4px; bottom: 4px; }
+.board-box .zoom-ctrl { top: auto; right: auto; left: 4px; bottom: 4px; }   /* 放左下角的海上，不擋到台灣本島 */
+.board-box .zoom-hint { left: 48px; bottom: 4px; }                          /* 提示字往右挪，排在縮放按鈕旁邊 */
 #board.zoomed { cursor: grab; }
 #board.zoomed:active { cursor: grabbing; }
 .slot, .inset-frame { vector-effect: non-scaling-stroke; }

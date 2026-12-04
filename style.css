@@ -523,7 +523,13 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 [data-theme="dark"] { --land-sky: #2b4260; }
 .puzzle-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
 .board-wrap { padding: 14px; background: var(--ocean); }
-#board { display: block; width: 100%; max-height: 78vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+#board { display: block; width: 100%; max-height: 78vh; user-select: none; -webkit-user-select: none; }
+.board-box { position: relative; }
+.board-box .zoom-ctrl { top: 4px; right: 4px; }
+.board-box .zoom-hint { left: 4px; bottom: 4px; }
+#board.zoomed { cursor: grab; }
+#board.zoomed:active { cursor: grabbing; }
+.slot, .inset-frame { vector-effect: non-scaling-stroke; }
 .puzzle-stats { display: flex; gap: 16px; flex-wrap: wrap; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
 .puzzle-stats span:last-child { color: var(--muted); font-weight: 500; }
 .slot { fill: var(--card); fill-opacity: .55; stroke: var(--dash); stroke-width: 1.2; stroke-dasharray: 4 3; transition: fill .3s; }

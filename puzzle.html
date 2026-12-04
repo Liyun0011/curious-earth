@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204r">
+<link rel="stylesheet" href="style.css?v=20261204s">
 <!-- 先套用深淺色，避免畫面閃一下 -->
 <script>
   try {
@@ -58,7 +58,15 @@
       <div class="puzzle-stats">
         <span id="st-count"></span><span id="st-time"></span><span id="st-miss"></span>
       </div>
-      <svg id="board" role="img" aria-labelledby="board-title"><title id="board-title" data-i18n="puzzle.boardLabel">台灣地圖拼圖板</title></svg>
+      <div class="board-box">
+        <svg id="board" role="img" aria-labelledby="board-title"><title id="board-title" data-i18n="puzzle.boardLabel">台灣地圖拼圖板</title></svg>
+        <div class="zoom-ctrl">
+          <button type="button" id="zoom-in" data-i18n-aria="map.zoomIn" aria-label="放大">＋</button>
+          <button type="button" id="zoom-out" data-i18n-aria="map.zoomOut" aria-label="縮小">−</button>
+          <button type="button" id="zoom-reset" data-i18n-aria="map.zoomReset" aria-label="回到原本大小">⟲</button>
+        </div>
+        <p class="zoom-hint" data-i18n="map.zoomHint">滾輪縮放・放大後可拖曳移動・手機用兩指縮放</p>
+      </div>
     </section>
 
     <aside class="puzzle-side">
@@ -74,10 +82,10 @@
 
 <footer class="site-footer" data-i18n="footer">地球人的奇妙日常 · 網頁製作期末專題</footer>
 
-<script src="data.js?v=20261204r"></script>
-<script src="i18n.js?v=20261204r"></script>
-<script src="app.js?v=20261204r"></script>
-<script src="tw-counties.js?v=20261204r"></script>
+<script src="data.js?v=20261204s"></script>
+<script src="i18n.js?v=20261204s"></script>
+<script src="app.js?v=20261204s"></script>
+<script src="tw-counties.js?v=20261204s"></script>
 <script>
 /* ---------- 每個縣市的在地日常 ---------- */
 const TW_FACTS = {
@@ -150,6 +158,7 @@ function buildBoard() {
   }
   board.append(slots, labels);
   board.addEventListener("click", e => {
+    if (suppressClick) { suppressClick = false; return; }   // 剛拖曳移動地圖，不算點擊
     const slot = e.target.closest(".slot");
     if (!slot) return;
     const id = slot.dataset.id;
@@ -230,7 +239,7 @@ window.addEventListener("pointermove", e => {
     drag.btn.classList.add("dragging");
     const c = BY_ID[drag.id];
     // 拖起來時，拼圖變成跟地圖上一樣的大小
-    const scale = board.getBoundingClientRect().width / TW_VIEW.w;
+    const scale = board.getScreenCTM().a;     // 放大後拼圖也跟著變大
     const g = document.createElement("div");
     g.className = "drag-ghost";
     g.innerHTML = pieceSVG(c);
@@ -289,11 +298,12 @@ function dropAt(id, x, y) {
   if (!onBoard(x, y)) return;          // 放在地圖外面：放回拼圖盒，不算錯
   const c = BY_ID[id];
   const [bx, by] = toBoard(x, y);
-  const tol = Math.max(22, Math.min(c.box[2], c.box[3]) * 0.3);
-  if (Math.hypot(bx - c.label[0], by - c.label[1]) <= tol) { place(id); return; }
-  // 錯了：找出放在哪一塊上面，閃一下紅色
+  // 放得夠接近就算對：手指在這個縣市的範圍裡，或離正確位置不遠
   const hit = document.elementFromPoint(x, y);
   const slot = hit && hit.closest && hit.closest(".slot");
+  const tol = Math.max(30, Math.max(c.box[2], c.box[3]) * 0.35, 44 / board.getScreenCTM().a);
+  if ((slot && slot.dataset.id === id) || Math.hypot(bx - c.label[0], by - c.label[1]) <= tol) { place(id); return; }
+  // 錯了：放在哪一塊上面，就讓那塊閃一下紅色
   miss(slot && slot.dataset.id);
 }
 
@@ -411,6 +421,7 @@ function start() {
   startTime = endTime = 0;
   order = shuffle(TW_COUNTIES.map(c => c.id));
   board.classList.remove("done", "picking");
+  if (typeof view !== "undefined" && zoomLevel() > 1.01) animateView({ ...FULL }, 400);
   tray.classList.remove("finished");
   tray.closest(".puzzle-side").classList.remove("finished");
   board.querySelectorAll(".slot").forEach(s => s.setAttribute("class", "slot"));
@@ -443,7 +454,93 @@ document.addEventListener("langchange", () => {
 TUNES.puzzleOk = { wave: "triangle", bpm: 240, notes: "C6:.5 G6:1" };
 TUNES.puzzleDone = { wave: "triangle", bpm: 180, notes: "C5:.5 E5:.5 G5:.5 C6:1 G5:.5 C6:2" };
 
+/* ---------- 地圖縮放（跟首頁的世界地圖一樣）：滾輪、拖曳移動、兩指縮放 ---------- */
+const FULL = { x: 0, y: 0, w: TW_VIEW.w, h: TW_VIEW.h };
+const MAX_ZOOM = 6;
+let view = { ...FULL };
+let suppressClick = false;
+let camAnim = 0;
+
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+function zoomLevel() { return FULL.w / view.w; }
+function applyView() {
+  view.x = clamp(view.x, 0, FULL.w - view.w);
+  view.y = clamp(view.y, 0, FULL.h - view.h);
+  board.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+  board.classList.toggle("zoomed", zoomLevel() > 1.01);
+  // 沒放大時，手機可以上下捲動頁面；放大後，手指拖曳是移動地圖
+  board.style.touchAction = zoomLevel() > 1.01 ? "none" : "pan-y";
+}
+function zoomAt([px, py], factor) {
+  const w = clamp(view.w / factor, FULL.w / MAX_ZOOM, FULL.w);
+  const r = w / view.w;
+  view = { x: px - (px - view.x) * r, y: py - (py - view.y) * r, w, h: w * FULL.h / FULL.w };
+  applyView();
+}
+function animateView(target, duration) {
+  const id = ++camAnim, from = { ...view }, t0 = performance.now();
+  (function frame(now) {
+    if (id !== camAnim) return;
+    const k = Math.min(1, (now - t0) / duration), e = 1 - Math.pow(1 - k, 3);
+    view = { x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e,
+             w: from.w + (target.w - from.w) * e, h: from.h + (target.h - from.h) * e };
+    applyView();
+    if (k < 1) requestAnimationFrame(frame);
+  })(t0);
+}
+function gestureStart(pointers) {
+  const pts = [...pointers.values()];
+  const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+  const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+  const dist = pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0;
+  const [px, py] = toBoard(cx, cy);
+  return { cx, cy, dist, px, py, view: { ...view } };
+}
+function setupZoom() {
+  board.addEventListener("wheel", e => {
+    e.preventDefault();
+    camAnim++;
+    zoomAt(toBoard(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  const pointers = new Map();
+  let begin = null;
+  board.addEventListener("pointerdown", e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    begin = gestureStart(pointers);
+  });
+  board.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const now = gestureStart(pointers);
+    let w = begin.view.w;
+    if (pointers.size >= 2 && begin.dist) w = clamp(begin.view.w * begin.dist / now.dist, FULL.w / MAX_ZOOM, FULL.w);
+    else if (Math.hypot(now.cx - begin.cx, now.cy - begin.cy) < 4) return;   // 移動太少，當作點擊
+    if (zoomLevel() <= 1.01 && pointers.size < 2) return;                    // 沒放大時不拖曳
+    suppressClick = true;
+    camAnim++;
+    if (!board.hasPointerCapture(e.pointerId)) board.setPointerCapture(e.pointerId);
+    const rect = board.getBoundingClientRect(), h = w * FULL.h / FULL.w;
+    // 讓手指底下的那一點維持在同一個位置（SVG 會保持比例置中，所以用實際顯示的大小換算）
+    const s = Math.min(rect.width / w, rect.height / h);
+    const ox = (rect.width - w * s) / 2, oy = (rect.height - h * s) / 2;
+    view = { w, h, x: begin.px - (now.cx - rect.left - ox) / s, y: begin.py - (now.cy - rect.top - oy) / s };
+    applyView();
+  });
+  const end = e => { pointers.delete(e.pointerId); if (pointers.size) begin = gestureStart(pointers); };
+  board.addEventListener("pointerup", end);
+  board.addEventListener("pointercancel", end);
+  // 點擊前先清掉「剛剛在拖曳」的標記（只擋拖曳結束那一下）
+  board.addEventListener("pointerdown", () => { suppressClick = false; }, true);
+
+  const mid = () => [view.x + view.w / 2, view.y + view.h / 2];
+  document.getElementById("zoom-in").onclick = () => zoomAt(mid(), 1.6);
+  document.getElementById("zoom-out").onclick = () => zoomAt(mid(), 1 / 1.6);
+  document.getElementById("zoom-reset").onclick = () => animateView({ ...FULL }, 400);
+}
+
 buildBoard();
+setupZoom();
 start();
 </script>
 </body>

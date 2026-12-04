@@ -246,7 +246,12 @@ function refreshReactions() {
   });
 }
 
-async function react(id, type, button) {
+// 伺服器上已經記錄的「我的選擇」；連點時先只改畫面，停手 0.7 秒後才把最後結果送出去一次
+const syncedReactions = { ...myReactions };
+const reactTimers = {};
+const reactBusy = {};
+
+function react(id, type, button) {
   const before = myReactions[id];
   // 同一張卡片只能選一種：再按一次取消，按另一個就切換
   const after = before === type ? undefined : type;
@@ -264,12 +269,30 @@ async function react(id, type, button) {
   if (after === "like") popHeart(button);
 
   if (reactionsShared) {
-    try {
-      reactionCounts[id] = await sendReaction(id, dLike, dEgg);
-      refreshReactions();
-    } catch (e) {
-      toast(t("toast.reactFail"));
-    }
+    clearTimeout(reactTimers[id]);
+    reactTimers[id] = setTimeout(() => flushReaction(id), 700);
+  }
+}
+
+async function flushReaction(id) {
+  if (reactBusy[id]) { reactTimers[id] = setTimeout(() => flushReaction(id), 400); return; }
+  const want = myReactions[id], had = syncedReactions[id];
+  const dLike = (want === "like" ? 1 : 0) - (had === "like" ? 1 : 0);
+  const dEgg = (want === "egg" ? 1 : 0) - (had === "egg" ? 1 : 0);
+  if (!dLike && !dEgg) return;                    // 點來點去最後回到原點，就不用送
+  reactBusy[id] = true;
+  try {
+    const counts = await sendReaction(id, dLike, dEgg);
+    if (want) syncedReactions[id] = want; else delete syncedReactions[id];
+    // 送出途中又改了選擇的話，畫面先用最新的選擇，等下一次送出再對齊
+    const extraLike = (myReactions[id] === "like" ? 1 : 0) - (want === "like" ? 1 : 0);
+    const extraEgg = (myReactions[id] === "egg" ? 1 : 0) - (want === "egg" ? 1 : 0);
+    reactionCounts[id] = { like: Math.max(0, counts.like + extraLike), egg: Math.max(0, counts.egg + extraEgg) };
+    refreshReactions();
+  } catch (e) {
+    toast(t("toast.reactFail"));
+  } finally {
+    reactBusy[id] = false;
   }
 }
 

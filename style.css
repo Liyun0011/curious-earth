@@ -573,7 +573,7 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 .piece .piece-shape { width: 56px; height: 56px; }
 .piece-shape path { stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .drag-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 6px 10px var(--shadow)); }
-.drag-ghost .piece-shape { width: 100%; height: 100%; display: block; opacity: .9; }
+.drag-ghost .piece-shape { width: 100%; height: 100%; display: block; opacity: .8; }
 .fact-box h2 { margin: 6px 0 4px; }
 .fact-box p { margin: 0; line-height: 1.7; }
 .puzzle-result { text-align: center; grid-column: 1 / -1; }

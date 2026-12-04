@@ -592,7 +592,11 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
   .tray-title { margin-bottom: 8px; }
   .puzzle-side.finished .tray-card { position: static; }
   #board { max-height: 64vh; }
-  .tray { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 64px; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 6px; }
+  .tray { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 64px; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 10px; }
+  /* 拼圖盒底下的捲動條加粗，手指比較好抓 */
+  .tray::-webkit-scrollbar { height: 12px; }
+  .tray::-webkit-scrollbar-track { background: rgba(127, 127, 127, .15); border-radius: 6px; }
+  .tray::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 6px; }
   .tray .piece { touch-action: pan-x; }
   .piece .piece-shape { width: 38px; height: 38px; }
   .piece { font-size: 12px; padding: 6px 2px 4px; }

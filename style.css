@@ -165,13 +165,17 @@ select {
 .land.featured:hover, .land.featured:focus { filter: brightness(1.25); outline: none; }
 /* 選到的國家：亮色＋粗白邊＋光暈，其他國家變淡，一眼就看得出是哪一國 */
 #map.has-active .land:not(.active) { opacity: .45; }
+/* 選到的國家：用它自己分類的深色（節慶＝珊瑚、日常＝綠、冷知識＝金） */
+.land.festival, .pin.festival { --sel: var(--festival); }
+.land.daily, .pin.daily { --sel: var(--daily); }
+.land.trivia, .pin.trivia { --sel: var(--trivia); }
 .land.active {
-  fill: var(--highlight) !important; opacity: 1 !important;
+  fill: var(--sel, var(--highlight)) !important; opacity: 1 !important;
   stroke: var(--highlight-edge); stroke-width: 2.5; paint-order: stroke;
-  filter: drop-shadow(0 0 6px var(--highlight));
+  filter: drop-shadow(0 0 6px var(--sel, var(--highlight)));
   animation: active-glow 1.6s ease-in-out infinite alternate;
 }
-@keyframes active-glow { to { filter: drop-shadow(0 0 14px var(--highlight)); } }
+@keyframes active-glow { to { filter: drop-shadow(0 0 14px var(--sel, var(--highlight))); } }
 .land.dim { opacity: .2 !important; }
 .pin { cursor: pointer; }
 .pin circle.core { stroke: var(--card); stroke-width: 1.4; }
@@ -345,8 +349,8 @@ table.sources { width: 100%; border-collapse: collapse; background: var(--card);
 .more-wrap { text-align: center; margin-top: 24px; }
 .sources-box summary { cursor: pointer; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
 .pin { outline: none; }
-.pin.active .core, .pin:focus .core { fill: var(--highlight) !important; stroke: var(--highlight-edge); }
-.pin.active .pulse { display: block !important; stroke: var(--highlight) !important; }
+.pin.active .core, .pin:focus .core { fill: var(--sel, var(--highlight)) !important; stroke: var(--highlight-edge); }
+.pin.active .pulse { display: block !important; stroke: var(--sel, var(--highlight)) !important; }
 
 /* ---------- 地圖縮放 ---------- */
 #map { cursor: default; user-select: none; }
@@ -512,6 +516,81 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* ---------- 台灣縣市拼圖 ---------- */
+:root { --land-sky: #b9d3ee; }
+[data-theme="dark"] { --land-sky: #2b4260; }
+.puzzle-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.board-wrap { padding: 14px; background: var(--ocean); }
+#board { display: block; width: 100%; max-height: 78vh; touch-action: none; user-select: none; -webkit-user-select: none; }
+.puzzle-stats { display: flex; gap: 16px; flex-wrap: wrap; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+.puzzle-stats span:last-child { color: var(--muted); font-weight: 500; }
+.slot { fill: var(--card); fill-opacity: .55; stroke: var(--dash); stroke-width: 1.2; stroke-dasharray: 4 3; transition: fill .3s; }
+.slot.hover, #board.picking .slot:not(.placed):hover { fill: var(--highlight); fill-opacity: .35; cursor: pointer; }
+.slot.placed { fill-opacity: 1; stroke: var(--card); stroke-dasharray: none; stroke-width: 1.4; cursor: pointer; }
+.slot.c0, .piece-shape .c0 { fill: var(--land-daily); }
+.slot.c1, .piece-shape .c1 { fill: var(--land-trivia); }
+.slot.c2, .piece-shape .c2 { fill: var(--land-festival); }
+.slot.c3, .piece-shape .c3 { fill: var(--land-sky); }
+.slot.placed:hover { filter: brightness(1.06); }
+.slot.snap { animation: snap .6s ease; transform-box: fill-box; transform-origin: center; }
+@keyframes snap { 0% { transform: scale(1.12); } 60% { transform: scale(.97); } 100% { transform: none; } }
+.slot.wrong { animation: wrong-flash .7s ease; }
+@keyframes wrong-flash { 0%, 60% { fill: #e5533d; fill-opacity: .8; } }
+.slot.flash { animation: hint-flash .6s ease 4; }
+@keyframes hint-flash { 50% { fill: var(--highlight); fill-opacity: 1; } }
+.inset-frame { fill: none; stroke: var(--dash); stroke-width: 1.2; }
+.inset-label { font-size: 9px; fill: var(--muted); }
+.county-label { font-size: 12px; font-weight: 700; fill: #1f3a33; text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+  paint-order: stroke; stroke: rgba(255,255,255,.75); stroke-width: 2.5px; }
+.county-label.small { font-size: 8.5px; }
+[data-theme="dark"] .county-label { fill: #f1f5f3; stroke: rgba(0,0,0,.55); }
+#board.done .slot.placed { stroke-width: 1; }
+
+.puzzle-layout > *, .puzzle-side > * { min-width: 0; }
+.puzzle-side { display: grid; gap: 16px; position: sticky; top: 16px; }
+.tray-title { margin: 0 0 4px; font-size: 20px; }
+.tray-help { margin: 0 0 12px; font-size: 14px; }
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-height: 46vh; overflow-y: auto; padding: 2px; }
+.piece {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px;
+  border: 1.5px solid var(--line); border-radius: 12px; background: var(--input); color: var(--ink);
+  font: inherit; font-size: 13px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.piece:hover { border-color: var(--ink); }
+.tray .piece { touch-action: pan-y; }
+.tray.finished { display: block; max-height: none; }
+.puzzle-side.finished .tray-help { display: none; }
+.piece.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring-accent); }
+.piece.dragging { opacity: .3; }
+.piece .piece-shape { width: 56px; height: 56px; }
+.piece-shape path { stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; filter: drop-shadow(0 6px 10px var(--shadow)); }
+.drag-ghost .piece-shape { width: 100%; height: 100%; display: block; opacity: .9; }
+.fact-box h2 { margin: 6px 0 4px; }
+.fact-box p { margin: 0; line-height: 1.7; }
+.puzzle-result { text-align: center; grid-column: 1 / -1; }
+.puzzle-result .score { font-size: 40px; font-weight: 900; }
+.puzzle-result .card-actions { justify-content: center; }
+
+@media (max-width: 880px) {
+  .puzzle-layout { grid-template-columns: 1fr; }
+  /* 手機：拼圖盒黏在畫面底部，拖曳時地圖和拼圖都看得到 */
+  .puzzle-side { display: contents; }
+  .tray-card { position: sticky; bottom: 8px; z-index: 5; padding: 12px 14px; box-shadow: 0 -4px 18px var(--shadow); }
+  .tray-card .tray-title { font-size: 16px; }
+  .tray-help { display: none; }
+  .tray-card { padding: 10px 12px; }
+  .tray-title { margin-bottom: 8px; }
+  .puzzle-side.finished .tray-card { position: static; }
+  #board { max-height: 64vh; }
+  .tray { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 64px; overflow-x: auto; overflow-y: hidden; max-height: none; padding-bottom: 6px; }
+  .tray .piece { touch-action: pan-x; }
+  .piece .piece-shape { width: 38px; height: 38px; }
+  .piece { font-size: 12px; padding: 6px 2px 4px; }
+  #hint, #restart { padding: 5px 14px; font-size: 14px; }
+  .board-wrap { padding: 10px; }
 }
 
 /* ---------- 手機版 ---------- */

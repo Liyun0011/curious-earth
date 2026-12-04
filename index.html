@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204e">
+<link rel="stylesheet" href="style.css?v=20261204r">
 <!-- 先套用深淺色，避免畫面閃一下 -->
 <script>
   try {
@@ -31,6 +31,7 @@
       <a href="index.html" class="active" aria-current="page" data-i18n="nav.map">探索地圖</a>
       <a href="culture.html" data-i18n="nav.culture">文化圖鑑</a>
       <a href="quiz.html" data-i18n="nav.quiz">猜猜在哪國 ↗</a>
+      <a href="puzzle.html" data-i18n="nav.puzzle">台灣拼圖</a>
       <a href="share.html" data-i18n="nav.share">分享你的日常</a>
       <a href="about.html" data-i18n="nav.about">關於我們</a>
     </nav>
@@ -105,9 +106,9 @@
   window.jsVectorMap = { addMap: function (name, data) { window.__maps[name] = data; } };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"></script>
-<script src="data.js?v=20261204e"></script>
-<script src="i18n.js?v=20261204e"></script>
-<script src="app.js?v=20261204e"></script>
+<script src="data.js?v=20261204r"></script>
+<script src="i18n.js?v=20261204r"></script>
+<script src="app.js?v=20261204r"></script>
 
 <script>
 const explored = loadExplored();
@@ -195,6 +196,7 @@ function drawMap() {
   svg.addEventListener("click", e => {
     const code = e.target.closest("[data-code]")?.dataset.code;
     if (FACTS_BY_CODE[code]) select(code, 0, true);
+    else if (!code && current) clearSelection();   // 點海洋：取消選取，看整張地圖
   });
   svg.addEventListener("keydown", e => {
     const code = e.target.closest("[data-code]")?.dataset.code;
@@ -593,6 +595,17 @@ function select(code, index = 0, byUser = false) {
   else if (mapLoaded) { flightId++; focusCountry(code); }
 }
 
+// 取消選取：回到介紹畫面，地圖拉回全世界
+function clearSelection() {
+  current = null;
+  flightId++;
+  if (flyLayer) flyLayer.innerHTML = "";
+  stopTune();
+  renderIntro();
+  refresh();
+  animateView({ ...full }, 700);
+}
+
 function renderCountry() {
   const list = FACTS_BY_CODE[current];
   const f = list[factIndex];
@@ -619,7 +632,7 @@ function renderCountry() {
         <button class="btn" id="next">${t("map.next")}</button>
       </div>
     </div>`;
-  document.getElementById("back").onclick = () => { current = null; stopTune(); renderIntro(); refresh(); animateView({ ...full }, 700); };
+  document.getElementById("back").onclick = clearSelection;
   document.getElementById("next").onclick = () => randomPick(true);
   if (list.length > 1) {
     const go = step => { factIndex = (factIndex + step + list.length) % list.length; renderCountry(); if (soundOn) playTune(tuneKey(list[factIndex]), card.querySelector(".play-btn")); };

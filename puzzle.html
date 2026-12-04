@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="title.puzzle">台灣縣市拼圖｜地球人的奇妙日常</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=20261204r">
+<!-- 先套用深淺色，避免畫面閃一下 -->
+<script>
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem("theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {}
+</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href="index.html">
+      <span class="logo" aria-hidden="true"></span>
+      <span>
+        <span class="brand-name" data-i18n="brand">地球人的奇妙日常</span>
+        <span class="brand-en">CURIOUS EARTH CLUB</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="主選單" data-i18n-aria="nav.label">
+      <a href="index.html" data-i18n="nav.map">探索地圖</a>
+      <a href="culture.html" data-i18n="nav.culture">文化圖鑑</a>
+      <a href="quiz.html" data-i18n="nav.quiz">猜猜在哪國 ↗</a>
+      <a href="puzzle.html" class="active" aria-current="page" data-i18n="nav.puzzle">台灣拼圖</a>
+      <a href="share.html" data-i18n="nav.share">分享你的日常</a>
+      <a href="about.html" data-i18n="nav.about">關於我們</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1 data-i18n="puzzle.title">台灣縣市拼圖</h1>
+      <p data-i18n="puzzle.sub">把 22 個縣市拖回正確的位置，每拼對一塊就解鎖一則在地日常。</p>
+    </div>
+  </div>
+  <div class="toolbar" role="group" aria-label="拼圖模式" data-i18n-aria="puzzle.modeLabel">
+    <button class="chip" data-mode="name" aria-pressed="true" data-i18n="puzzle.modeName">🏷️ 看名字拼</button>
+    <button class="chip" data-mode="shape" aria-pressed="false" data-i18n="puzzle.modeShape">🧩 只看形狀</button>
+    <span class="spacer"></span>
+    <button class="btn ghost" id="hint" data-i18n="puzzle.hint">💡 提示</button>
+    <button class="btn ghost" id="restart" data-i18n="puzzle.restart">🔀 重新打亂</button>
+  </div>
+
+  <div class="puzzle-layout">
+    <section class="card board-wrap">
+      <div class="puzzle-stats">
+        <span id="st-count"></span><span id="st-time"></span><span id="st-miss"></span>
+      </div>
+      <svg id="board" role="img" aria-labelledby="board-title"><title id="board-title" data-i18n="puzzle.boardLabel">台灣地圖拼圖板</title></svg>
+    </section>
+
+    <aside class="puzzle-side">
+      <section class="card tray-card">
+        <h2 class="tray-title" id="tray-title"></h2>
+        <p class="muted tray-help" data-i18n="puzzle.help">拖曳拼圖到地圖上；也可以先點一塊，再點地圖上的位置。</p>
+        <div class="tray" id="tray"></div>
+      </section>
+      <section class="card fact-box" id="fact" aria-live="polite"></section>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer" data-i18n="footer">地球人的奇妙日常 · 網頁製作期末專題</footer>
+
+<script src="data.js?v=20261204r"></script>
+<script src="i18n.js?v=20261204r"></script>
+<script src="app.js?v=20261204r"></script>
+<script src="tw-counties.js?v=20261204r"></script>
+<script>
+/* ---------- 每個縣市的在地日常 ---------- */
+const TW_FACTS = {
+  KL:  { emoji: "🏮", zh: "雞籠中元祭：農曆七月由各姓氏宗親會輪流主辦，最後把水燈頭放進海裡，大家說漂得越遠越好運。", en: "Keelung's Ghost Festival: each lunar July a different family clan hosts, and the floating lanterns are set out to sea — the farther they drift, the better the luck." },
+  TP:  { emoji: "🚇", zh: "台北捷運站和車廂裡不能吃東西，連喝水、嚼口香糖都不行，被抓到可能要罰 1,500 元以上。", en: "No eating on the Taipei Metro — not even sipping water or chewing gum. Get caught and the fine starts at NT$1,500." },
+  NTP: { emoji: "🏮", zh: "平溪放天燈：元宵節前後，大家在天燈上寫願望再放上天，不同顏色代表不同心願。", en: "Pingxi sky lanterns: around the Lantern Festival people write wishes on lanterns and send them up — each colour stands for a different wish." },
+  TY:  { emoji: "✈️", zh: "出國的人幾乎都從桃園機場出發，所以很多人以為桃園等於機場；其實大溪老街的豆乾也是招牌伴手禮。", en: "Almost everyone flying abroad leaves from Taoyuan Airport, so many people think Taoyuan = airport. Daxi Old Street's dried tofu is its other famous souvenir." },
+  HCC: { emoji: "🌬️", zh: "新竹被叫做「風城」，秋冬強勁的九降風剛好拿來吹乾新竹米粉。", en: "Hsinchu is the \"Windy City\": strong autumn–winter winds are perfect for air-drying its famous rice noodles." },
+  HC:  { emoji: "🍵", zh: "北埔擂茶：客家人把茶葉、芝麻、花生放進擂缽裡磨成粉，再沖熱水喝。", en: "Beipu lei cha: Hakka families grind tea leaves, sesame and peanuts in a bowl, then pour in hot water and drink it." },
+  ML:  { emoji: "🐉", zh: "苗栗元宵節「炸龍」（又叫火旁龍）：大家拿鞭炮炸舞龍，越炸越旺，最後把龍送去化掉。", en: "Miaoli's \"bombing the dragon\": at the Lantern Festival crowds throw firecrackers at dancing dragons — the louder, the luckier." },
+  TC:  { emoji: "🧋", zh: "台中是珍珠奶茶的發源地之一，也是太陽餅的故鄉。", en: "Taichung is one of the claimed birthplaces of bubble tea — and the home of sun cakes." },
+  CH:  { emoji: "🥟", zh: "很多地方的肉圓用蒸的，彰化肉圓卻是放在溫油裡「泡」熟，外皮特別Q。", en: "Many places steam their ba-wan dumplings, but Changhua ones are slow-cooked in warm oil for an extra-chewy skin." },
+  NT:  { emoji: "⛰️", zh: "南投是台灣唯一不靠海的縣市，日月潭和合歡山都在這裡。", en: "Nantou is the only county in Taiwan without a coastline — Sun Moon Lake and Hehuan Mountain are here." },
+  YL:  { emoji: "🎭", zh: "雲林是布袋戲的故鄉，虎尾還有布袋戲館，很多人從小看布袋戲長大。", en: "Yunlin is the home of glove puppetry; Huwei even has a puppet theatre museum." },
+  CYC: { emoji: "🍚", zh: "嘉義雞肉飯傳統上用的是火雞肉，淋上雞油和油蔥，一碗很快就吃完。", en: "Chiayi's famous \"chicken rice\" is traditionally made with turkey, topped with fat and fried shallots." },
+  CY:  { emoji: "🚂", zh: "阿里山林業鐵路的小火車會走「之字形」路線，倒退再前進，一路爬上高山。", en: "The Alishan Forest Railway climbs the mountains with zig-zag switchbacks — the little train reverses, then goes forward again." },
+  TN:  { emoji: "🍲", zh: "台南人早餐可能是一碗牛肉湯：生牛肉片用滾燙的湯一沖就熟，一大早就要排隊。", en: "Breakfast in Tainan can be beef soup — raw slices cooked by pouring boiling broth over them. Queues start at dawn." },
+  KH:  { emoji: "🐯", zh: "蓮池潭龍虎塔要「龍口進、虎口出」，代表把壞運氣變好運。", en: "At Kaohsiung's Dragon and Tiger Pagodas you enter through the dragon's mouth and leave through the tiger's — turning bad luck into good." },
+  PT:  { emoji: "🏖️", zh: "台灣本島最南端在屏東恆春半島，連冬天都有人去墾丁玩水。", en: "The southernmost tip of Taiwan's main island is on Pingtung's Hengchun Peninsula — people swim at Kenting even in winter." },
+  IL:  { emoji: "🧗", zh: "頭城搶孤：農曆七月底，隊伍要爬上塗滿牛油的高柱，搶最上面的順風旗。", en: "Toucheng's Qianggu: at the end of lunar July, teams climb greased poles to grab the flag at the very top." },
+  HL:  { emoji: "🏞️", zh: "花蓮是台灣面積最大的縣市，太魯閣峽谷的大理石峭壁就在這裡。", en: "Hualien is Taiwan's largest county by area — home to the marble cliffs of Taroko Gorge." },
+  TT:  { emoji: "🎈", zh: "每年夏天，台東鹿野高台會舉辦熱氣球嘉年華，天空飄滿各種造型氣球。", en: "Every summer the Luye Highland in Taitung hosts a hot-air balloon festival full of funny-shaped balloons." },
+  PH:  { emoji: "💞", zh: "七美雙心石滬：古人用石頭堆出兩個愛心形狀的陷阱，退潮時魚就被困在裡面。", en: "Qimei's Twin Hearts Stone Weir: an old fish trap built from stones in two heart shapes — fish get stuck inside at low tide." },
+  KM:  { emoji: "🔪", zh: "金門有名的菜刀，是用以前砲戰留下的砲彈殼打造的。", en: "Kinmen's famous kitchen knives are forged from old artillery shells left over from past bombardments." },
+  LJ:  { emoji: "✨", zh: "馬祖藍眼淚：春夏夜晚，海裡的夜光藻被浪一打就發出藍光。", en: "Matsu's \"blue tears\": on spring and summer nights, glowing plankton light up blue when the waves hit them." }
+};
+
+/* ---------- 狀態 ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const BY_ID = Object.fromEntries(TW_COUNTIES.map(c => [c.id, c]));
+const board = document.getElementById("board");
+const tray = document.getElementById("tray");
+const factBox = document.getElementById("fact");
+let mode = getSetting("puzzleMode", "name") === "shape" ? "shape" : "name";
+let order = [];          // 還沒拼的拼圖（打亂後的順序）
+let placed = new Set();
+let selected = null;     // 點選模式：目前選到的拼圖
+let lastFact = null;
+let mistakes = 0, hints = 0;
+let startTime = 0, endTime = 0, timer = null;
+
+function cname(c) { return LANG === "en" ? c.en : c.zh.replace("臺", "台"); }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function el(tag, attrs = {}) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function fmtTime(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/* ---------- 拼圖板 ---------- */
+function buildBoard() {
+  board.setAttribute("viewBox", `0 0 ${TW_VIEW.w} ${TW_VIEW.h}`);
+  for (const key in TW_INSETS) {
+    const [x, y, w, h] = TW_INSETS[key];
+    board.appendChild(el("rect", { x, y, width: w, height: h, rx: 8, class: "inset-frame" }));
+  }
+  const slots = el("g", { id: "slots" });
+  const labels = el("g", { id: "labels" });
+  for (const c of TW_COUNTIES) {
+    const p = el("path", { d: c.d, class: "slot", "data-id": c.id, "fill-rule": "evenodd" });
+    slots.appendChild(p);
+  }
+  board.append(slots, labels);
+  board.addEventListener("click", e => {
+    const slot = e.target.closest(".slot");
+    if (!slot) return;
+    const id = slot.dataset.id;
+    if (placed.has(id)) { showFact(id); return; }
+    if (selected) tryPlace(selected, id);
+  });
+}
+
+function slotEl(id) { return board.querySelector(`.slot[data-id="${id}"]`); }
+
+function renderLabels() {
+  const g = board.querySelector("#labels");
+  g.innerHTML = "";
+  for (const id of placed) {
+    const c = BY_ID[id];
+    const small = Math.min(c.box[2], c.box[3]) < 40;
+    // 離島放大框：名字放在框的上方中間，免得跑出框外
+    const f = TW_INSETS[id];
+    const [lx, ly] = f ? [f[0] + f[2] / 2, f[1] + 12] : c.label;
+    const txt = el("text", { x: lx, y: ly, class: "county-label" + (small ? " small" : "") });
+    txt.textContent = cname(c);
+    g.appendChild(txt);
+  }
+  const insetText = board.querySelectorAll(".inset-label");
+  insetText.forEach(n => n.remove());
+  for (const key in TW_INSETS) {
+    const [x, y, w, h] = TW_INSETS[key];
+    const txt = el("text", { x: x + 8, y: y + h - 7, class: "inset-label" });
+    txt.textContent = t("puzzle.inset");
+    board.appendChild(txt);
+  }
+}
+
+/* ---------- 拼圖盒 ---------- */
+function pieceSVG(c, cls = "") {
+  const [x, y, w, h] = c.box, pad = 2;
+  return `<svg class="piece-shape ${cls}" viewBox="${x - pad} ${y - pad} ${w + pad * 2} ${h + pad * 2}" aria-hidden="true"><path d="${c.d}" fill-rule="evenodd" class="c${c.c}"/></svg>`;
+}
+
+function renderTray() {
+  tray.innerHTML = order.filter(id => !placed.has(id)).map(id => {
+    const c = BY_ID[id];
+    const label = mode === "name" ? cname(c) : "？";
+    return `<button type="button" class="piece${selected === id ? " selected" : ""}" data-id="${id}"
+      aria-label="${mode === "name" ? cname(c) : t("puzzle.unknownPiece")}">${pieceSVG(c)}<span>${label}</span></button>`;
+  }).join("") || `<p class="muted">${t("puzzle.trayEmpty")}</p>`;
+  document.getElementById("tray-title").textContent = t("puzzle.trayTitle", { n: 22 - placed.size });
+}
+
+function renderStats() {
+  document.getElementById("st-count").textContent = t("puzzle.count", { n: placed.size, total: 22 });
+  document.getElementById("st-miss").textContent = t("puzzle.miss", { n: mistakes });
+  const ms = startTime ? (endTime || Date.now()) - startTime : 0;
+  document.getElementById("st-time").textContent = "⏱ " + fmtTime(ms);
+}
+function startTimer() {
+  if (startTime) return;
+  startTime = Date.now();
+  timer = setInterval(renderStats, 500);
+}
+
+/* ---------- 拖曳（滑鼠、觸控都用 Pointer Events） ---------- */
+let drag = null;
+
+tray.addEventListener("pointerdown", e => {
+  const btn = e.target.closest(".piece");
+  if (!btn || e.button > 0) return;
+  drag = { id: btn.dataset.id, btn, x0: e.clientX, y0: e.clientY, moving: false, ghost: null, pid: e.pointerId };
+});
+
+window.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.moving) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    drag.moving = true;
+    startTimer();
+    setSelected(null);
+    drag.btn.classList.add("dragging");
+    const c = BY_ID[drag.id];
+    // 拖起來時，拼圖變成跟地圖上一樣的大小
+    const scale = board.getBoundingClientRect().width / TW_VIEW.w;
+    const g = document.createElement("div");
+    g.className = "drag-ghost";
+    g.innerHTML = pieceSVG(c);
+    g.style.width = (c.box[2] + 4) * scale + "px";
+    g.style.height = (c.box[3] + 4) * scale + "px";
+    // 讓手指（游標）抓在這塊的中心點（label）上
+    drag.ox = (c.label[0] - c.box[0] + 2) * scale;
+    drag.oy = (c.label[1] - c.box[1] + 2) * scale;
+    document.body.appendChild(g);
+    drag.ghost = g;
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${e.clientX - drag.ox}px, ${e.clientY - drag.oy}px)`;
+  hoverSlot(e.clientX, e.clientY);
+}, { passive: false });
+
+window.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  hoverSlot(null);
+  if (!d.moving) {               // 沒有移動：當作點選
+    setSelected(selected === d.id ? null : d.id);
+    return;
+  }
+  d.ghost.remove();
+  d.btn.classList.remove("dragging");
+  dropAt(d.id, e.clientX, e.clientY);
+});
+window.addEventListener("pointercancel", () => {
+  if (!drag) return;
+  if (drag.ghost) drag.ghost.remove();
+  drag.btn.classList.remove("dragging");
+  drag = null;
+  hoverSlot(null);
+});
+// 拖曳拼圖時不要讓手機頁面跟著捲動
+tray.addEventListener("touchmove", e => { if (drag && drag.moving) e.preventDefault(); }, { passive: false });
+
+function toBoard(x, y) {
+  const pt = new DOMPoint(x, y).matrixTransform(board.getScreenCTM().inverse());
+  return [pt.x, pt.y];
+}
+function onBoard(x, y) {
+  const r = board.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+function hoverSlot(x, y) {
+  board.querySelectorAll(".slot.hover").forEach(s => s.classList.remove("hover"));
+  if (x == null) return;
+  const hit = document.elementFromPoint(x, y);
+  const slot = hit && hit.closest && hit.closest(".slot:not(.placed)");
+  if (slot) slot.classList.add("hover");
+}
+
+function dropAt(id, x, y) {
+  if (!onBoard(x, y)) return;          // 放在地圖外面：放回拼圖盒，不算錯
+  const c = BY_ID[id];
+  const [bx, by] = toBoard(x, y);
+  const tol = Math.max(22, Math.min(c.box[2], c.box[3]) * 0.3);
+  if (Math.hypot(bx - c.label[0], by - c.label[1]) <= tol) { place(id); return; }
+  // 錯了：找出放在哪一塊上面，閃一下紅色
+  const hit = document.elementFromPoint(x, y);
+  const slot = hit && hit.closest && hit.closest(".slot");
+  miss(slot && slot.dataset.id);
+}
+
+/* ---------- 點選模式 ---------- */
+function setSelected(id) {
+  selected = id;
+  tray.querySelectorAll(".piece").forEach(b => b.classList.toggle("selected", b.dataset.id === id));
+  board.classList.toggle("picking", Boolean(id));
+}
+function tryPlace(id, slotId) {
+  startTimer();
+  if (id === slotId) place(id); else miss(slotId);
+}
+
+/* ---------- 對、錯、完成 ---------- */
+function place(id) {
+  placed.add(id);
+  setSelected(null);
+  const s = slotEl(id);
+  s.classList.add("placed", "c" + BY_ID[id].c, "snap");
+  s.classList.remove("flash");
+  setTimeout(() => s.classList.remove("snap"), 600);
+  if (soundOn) playTune("puzzleOk");
+  renderTray();
+  renderLabels();
+  showFact(id);
+  renderStats();
+  if (placed.size === 22) finish();
+}
+
+function miss(slotId) {
+  mistakes++;
+  renderStats();
+  if (slotId && !placed.has(slotId)) {
+    const s = slotEl(slotId);
+    s.classList.remove("wrong"); void s.getBBox(); s.classList.add("wrong");
+    setTimeout(() => s.classList.remove("wrong"), 700);
+  }
+  toast(t("puzzle.notHere"));
+}
+
+function showFact(id) {
+  lastFact = id;
+  const c = BY_ID[id], f = TW_FACTS[id];
+  factBox.innerHTML = `
+    <div class="pop">
+      <div class="entry-top"><span class="big-emoji">${f.emoji}</span><span class="seen">✓ ${t("puzzle.unlocked", { n: placed.size })}</span></div>
+      <h2>${cname(c)}</h2>
+      <p>${LANG === "en" ? f.en : f.zh}</p>
+    </div>`;
+  factBox.hidden = false;
+}
+
+function finish() {
+  endTime = Date.now();
+  clearInterval(timer);
+  renderStats();
+  const time = endTime - startTime;
+  const key = "puzzleBest-" + mode;
+  const best = Number(getSetting(key, 0));
+  const isBest = !best || time < best;
+  if (isBest) setSetting(key, String(time));
+  board.classList.add("done");
+  if (soundOn) setTimeout(() => playTune("puzzleDone"), 500);
+  confetti();
+  renderResult(isBest);
+}
+
+function renderResult(isBest) {
+  const time = endTime - startTime;
+  const best = Number(getSetting("puzzleBest-" + mode, time));
+  tray.classList.add("finished");
+  tray.closest(".puzzle-side").classList.add("finished");
+  tray.innerHTML = `
+    <div class="puzzle-result pop">
+      <div class="score">🎉 ${fmtTime(time)}</div>
+      <p>${t("puzzle.doneMsg", { miss: mistakes, hint: hints })}</p>
+      <p class="muted">${isBest ? t("puzzle.newBest") : t("puzzle.best", { time: fmtTime(best) })}</p>
+      <p class="muted">${t("puzzle.clickCounty")}</p>
+      <div class="card-actions">
+        <button class="btn ghost" id="share-puzzle">↗ ${t("quiz.shareScore")}</button>
+        <button class="btn" id="again">${t("quiz.again")}</button>
+      </div>
+    </div>`;
+  document.getElementById("tray-title").textContent = t("puzzle.doneTitle");
+  document.getElementById("again").onclick = start;
+  document.getElementById("share-puzzle").onclick = () => shareLink({
+    title: t("puzzle.title"),
+    text: t("puzzle.shareText", { time: fmtTime(time) }),
+    page: "puzzle.html"
+  });
+}
+
+/* ---------- 提示：選一塊，讓它的位置閃一下 ---------- */
+document.getElementById("hint").onclick = () => {
+  const left = order.filter(id => !placed.has(id));
+  if (!left.length) return;
+  startTimer();
+  const id = selected || left[0];
+  hints++;
+  setSelected(id);
+  const s = slotEl(id);
+  s.classList.remove("flash"); void s.getBBox(); s.classList.add("flash");
+  setTimeout(() => s.classList.remove("flash"), 2400);
+  const btn = tray.querySelector(`.piece[data-id="${id}"]`);
+  if (btn) btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+};
+
+/* ---------- 開始／重來 ---------- */
+function start() {
+  clearInterval(timer);
+  placed = new Set();
+  selected = null;
+  mistakes = hints = 0;
+  startTime = endTime = 0;
+  order = shuffle(TW_COUNTIES.map(c => c.id));
+  board.classList.remove("done", "picking");
+  tray.classList.remove("finished");
+  tray.closest(".puzzle-side").classList.remove("finished");
+  board.querySelectorAll(".slot").forEach(s => s.setAttribute("class", "slot"));
+  factBox.innerHTML = `<p class="muted">${t("puzzle.factEmpty")}</p>`;
+  lastFact = null;
+  renderTray();
+  renderLabels();
+  renderStats();
+}
+
+document.getElementById("restart").onclick = start;
+document.querySelectorAll("[data-mode]").forEach(chip => {
+  chip.setAttribute("aria-pressed", chip.dataset.mode === mode);
+  chip.onclick = () => {
+    mode = chip.dataset.mode;
+    setSetting("puzzleMode", mode);
+    document.querySelectorAll("[data-mode]").forEach(c => c.setAttribute("aria-pressed", c === chip));
+    start();
+  };
+});
+
+document.addEventListener("langchange", () => {
+  renderLabels();
+  renderStats();
+  if (placed.size === 22) renderResult(false); else renderTray();
+  if (lastFact) showFact(lastFact); else factBox.innerHTML = `<p class="muted">${t("puzzle.factEmpty")}</p>`;
+});
+
+// 拼對、完成時的音效
+TUNES.puzzleOk = { wave: "triangle", bpm: 240, notes: "C6:.5 G6:1" };
+TUNES.puzzleDone = { wave: "triangle", bpm: 180, notes: "C5:.5 E5:.5 G5:.5 C6:1 G5:.5 C6:2" };
+
+buildBoard();
+start();
+</script>
+</body>
+</html>

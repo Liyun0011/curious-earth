@@ -45,6 +45,10 @@
         <p data-i18n="quiz.sub">看線索猜國家，一共 10 題。</p>
       </div>
     </div>
+    <div class="toolbar" role="group" aria-label="測驗模式" data-i18n-aria="quiz.modeLabel">
+      <button class="chip" data-mode="clue" aria-pressed="true" data-i18n="quiz.modeClue">🔍 看線索猜</button>
+      <button class="chip" data-mode="flag" aria-pressed="false" data-i18n="quiz.modeFlag">🚩 看國旗猜</button>
+    </div>
     <section class="card" id="quiz" aria-live="polite"></section>
   </div>
 </main>
@@ -61,6 +65,7 @@ let questions = [];   // [{ fid: "TW", answer: "TW", options: ["TW", "JP", ...],
 let index = 0;
 let score = 0;
 let finished = false;
+let mode = "clue";    // clue：看小知識線索猜；flag：看國旗猜
 const box = document.getElementById("quiz");
 
 function shuffle(arr) {
@@ -111,11 +116,15 @@ function renderQuestion() {
     <div class="pop">
       <div class="quiz-top"><span>${t("quiz.progress", { n: index + 1, total: TOTAL })}</span><span>${t("quiz.score", { n: score })}</span></div>
       <div class="bar"><span style="width:${index / TOTAL * 100}%"></span></div>
-      <div class="big-emoji" style="margin-top:20px">${c.emoji}</div>
-      <h2>${c.title}</h2>
-      <p class="clue">${hideName(c.fact, q.answer)}</p>
+      ${mode === "flag" ? `
+        <h2 class="flag-q">${t("quiz.flagQuestion")}</h2>
+        <div class="flag-big">${flagImg(q.answer, 140)}</div>` : `
+        <div class="big-emoji" style="margin-top:20px">${c.emoji}</div>
+        <h2>${c.title}</h2>
+        <p class="clue">${hideName(c.fact, q.answer)}</p>`}
       <div class="options">${q.options.map(code =>
-        `<button class="option" data-code="${code}">${countryName(code)}</button>`).join("")}
+        // 看線索模式：選項旁放國旗；看國旗模式：放了國旗就是送答案，所以不放
+        `<button class="option" data-code="${code}">${mode === "clue" ? flagImg(code, 18) + " " : ""}${countryName(code)}</button>`).join("")}
       </div>
       <div class="feedback" id="feedback"></div>
     </div>`;
@@ -147,7 +156,9 @@ function showFeedback() {
   const last = index === TOTAL - 1;
   document.getElementById("feedback").innerHTML = `
     <div class="verdict">${right ? t("quiz.right") : t("quiz.wrong", { name: c.name })}</div>
-    ${c.bonus ? `<div class="bonus" style="margin-top:8px"><b>💡 ${t("card.didYouKnow")}</b>${c.bonus}</div>` : ""}
+    ${mode === "flag"
+      ? `<div class="bonus" style="margin-top:8px"><b>${c.emoji} ${c.title}</b>${c.fact}</div>`
+      : c.bonus ? `<div class="bonus" style="margin-top:8px"><b>💡 ${t("card.didYouKnow")}</b>${c.bonus}</div>` : ""}
     <div class="card-actions">
       <a class="btn ghost" href="index.html#${q.fid}">${t("quiz.onMap")}</a>
       <button class="btn" id="next">${last ? t("quiz.seeResult") : t("quiz.next")}</button>
@@ -190,6 +201,15 @@ document.addEventListener("langchange", () => {
   } else {
     render();
   }
+});
+
+// 切換模式：重新出題
+document.querySelectorAll("[data-mode]").forEach(chip => {
+  chip.onclick = () => {
+    mode = chip.dataset.mode;
+    document.querySelectorAll("[data-mode]").forEach(c => c.setAttribute("aria-pressed", c === chip));
+    start();
+  };
 });
 
 start();

@@ -379,6 +379,14 @@ table.sources { width: 100%; border-collapse: collapse; background: var(--card);
 /* 投稿頁：洲別比較窄，國家比較寬 */
 .row-cont { grid-template-columns: 200px 1fr; }
 
+/* ---------- 國旗 ---------- */
+.flag { width: auto; vertical-align: -0.15em; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
+h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
+.flag-q { margin-top: 18px; }
+.flag-big { display: flex; justify-content: center; margin: 18px 0 8px; min-height: 140px; }
+.flag-big .flag { border-radius: 8px; box-shadow: 0 6px 20px var(--shadow), 0 0 0 1px var(--line); max-width: 100%; }
+.option .flag { margin-right: 4px; }
+
 /* ---------- 右上角：音樂／深淺色／語言 ---------- */
 .controls { display: flex; gap: 6px; align-items: center; }
 .icon-btn {

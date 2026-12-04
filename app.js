@@ -39,6 +39,15 @@ function regionName(code, fallback) {
   return fallback || code;
 }
 
+// 國旗圖片：用 flagcdn.com 的免費國旗圖（Windows 不會顯示國旗 emoji，所以用圖片）
+// size：圖片高度（px）
+function flagImg(code, size = 20) {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return "";
+  const c = code.toLowerCase();
+  return `<img class="flag" src="https://flagcdn.com/w80/${c}.png" srcset="https://flagcdn.com/w160/${c}.png 2x"
+    alt="" loading="lazy" style="height:${size}px" onerror="this.remove()">`;
+}
+
 // 取得一則小知識在目前語言的內容，順便帶上國名和洲別
 function F(f) {
   const text = LANG === "en" ? f.en : f;
@@ -425,7 +434,7 @@ function factCard(f, seen) {
         <span class="big-emoji">${fx.emoji}</span>
         ${seen ? `<span class="seen">✓ ${t("culture.seen")}</span>` : ""}
       </div>
-      <h2>${fx.name}</h2>
+      <h2>${flagImg(fx.code, 22)} ${fx.name}</h2>
       <div class="meta"><span>${fx.continent}</span><span class="tag ${fx.cat}">${catName(fx.cat)}</span></div>
       <h3>${fx.title}</h3>
       <p>${fx.fact}</p>
@@ -446,6 +455,7 @@ function submissionText(s) {
     title: tr ? tr.title : s.title,
     content: tr ? tr.content : s.content,
     country: code ? countryName(code) : s.country,
+    code,
     // 顯示的是翻譯（不是原文）時，標註一下
     translated: Boolean(tr && (tr.title !== s.title || tr.content !== s.content))
   };
@@ -461,7 +471,7 @@ function submissionCard(s, withActions = true) {
         <span class="big-emoji">${escapeHTML(s.emoji)}</span>
         <span class="by">${t("card.visitor")}</span>
       </div>
-      <h2>${escapeHTML(tx.country)}</h2>
+      <h2>${flagImg(tx.code, 22)} ${escapeHTML(tx.country)}</h2>
       <div class="meta"><span>${escapeHTML(contName(s.continent))}</span><span class="tag ${cat}">${catName(cat)}</span></div>
       <h3>${escapeHTML(tx.title)}</h3>
       <p>${escapeHTML(tx.content)}</p>

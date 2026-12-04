@@ -209,7 +209,7 @@ function drawMap() {
     const code = el.dataset.code;
     const en = svg.querySelector(`path[data-code="${code}"]`)?.dataset.en || "";
     tooltip.innerHTML = FACTS_BY_CODE[code]
-      ? `${FACTS_BY_CODE[code][0].emoji} ${countryName(code)}`
+      ? `${flagImg(code, 14)} ${countryName(code)}`
       : `${regionName(code, en)}<small>${t("map.notIncluded")}</small>`;
     const r = svg.parentElement.getBoundingClientRect();
     tooltip.style.left = (e.clientX - r.left) + "px";
@@ -601,7 +601,7 @@ function renderCountry() {
   card.innerHTML = `
     <div class="pop">
       <div class="big-emoji">${fx.emoji}</div>
-      <h2>${fx.name}</h2>
+      <h2>${flagImg(fx.code, 26)} ${fx.name}</h2>
       <div class="meta"><span>${fx.continent}</span><span class="tag ${fx.cat}">${catName(fx.cat)}</span></div>
       ${list.length > 1 ? `
         <div class="fact-pager">
@@ -663,7 +663,7 @@ function renderPicks() {
     document.getElementById("pick-hint").textContent = t("map.suggest");
   }
   document.getElementById("pick-list").innerHTML = codes.map(code =>
-    `<button data-pick="${code}" class="${explored.has(code) ? "explored" : ""}">${countryName(code)}</button>`).join("");
+    `<button data-pick="${code}" class="${explored.has(code) ? "explored" : ""}">${flagImg(code, 13)} ${countryName(code)}</button>`).join("");
   card.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => select(b.dataset.pick, 0, true));
 }
 

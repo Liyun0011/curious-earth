@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261204v">
+<link rel="stylesheet" href="style.css?v=20261204w">
 <!-- 先套用深淺色，避免畫面閃一下 -->
 <script>
   try {
@@ -82,10 +82,10 @@
 
 <footer class="site-footer" data-i18n="footer">地球人的奇妙日常 · 網頁製作期末專題</footer>
 
-<script src="data.js?v=20261204v"></script>
-<script src="i18n.js?v=20261204v"></script>
-<script src="app.js?v=20261204v"></script>
-<script src="tw-counties.js?v=20261204v"></script>
+<script src="data.js?v=20261204w"></script>
+<script src="i18n.js?v=20261204w"></script>
+<script src="app.js?v=20261204w"></script>
+<script src="tw-counties.js?v=20261204w"></script>
 <script>
 /* ---------- 每個縣市的在地日常 ---------- */
 const TW_FACTS = {
@@ -148,7 +148,7 @@ function buildBoard() {
   board.setAttribute("viewBox", `0 0 ${TW_VIEW.w} ${TW_VIEW.h}`);
   for (const key in TW_INSETS) {
     const [x, y, w, h] = TW_INSETS[key];
-    board.appendChild(el("rect", { x, y, width: w, height: h, rx: 8, class: "inset-frame" }));
+    board.appendChild(el("rect", { x, y, width: w, height: h, rx: 8, class: "inset-frame", "data-inset": key, "pointer-events": "all" }));
   }
   const slots = el("g", { id: "slots" });
   const labels = el("g", { id: "labels" });
@@ -159,6 +159,9 @@ function buildBoard() {
   board.append(slots, labels);
   board.addEventListener("click", e => {
     if (suppressClick) { suppressClick = false; return; }   // 剛拖曳移動地圖，不算點擊
+    // 點離島框（不一定要點在島上）也算點到那個縣市
+    const frame = e.target.closest(".inset-frame");
+    if (frame && selected && !placed.has(frame.dataset.inset)) { tryPlace(selected, frame.dataset.inset); return; }
     const slot = e.target.closest(".slot");
     if (!slot) return;
     const id = slot.dataset.id;
@@ -288,9 +291,21 @@ function onBoard(x, y) {
   const r = board.getBoundingClientRect();
   return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
+// 這個點落在哪個離島框裡（沒有就回傳 null）
+function inFrame(bx, by) {
+  for (const key in TW_INSETS) {
+    const [x, y, w, h] = TW_INSETS[key];
+    if (bx >= x && bx <= x + w && by >= y && by <= y + h) return key;
+  }
+  return null;
+}
 function hoverSlot(x, y) {
-  board.querySelectorAll(".slot.hover").forEach(s => s.classList.remove("hover"));
+  board.querySelectorAll(".slot.hover, .inset-frame.hover").forEach(s => s.classList.remove("hover"));
   if (x == null) return;
+  if (onBoard(x, y)) {
+    const f = inFrame(...toBoard(x, y));
+    if (f && !placed.has(f)) { board.querySelector(`.inset-frame[data-inset="${f}"]`).classList.add("hover"); return; }
+  }
   const hit = document.elementFromPoint(x, y);
   const slot = hit && hit.closest && hit.closest(".slot:not(.placed)");
   if (slot) slot.classList.add("hover");
@@ -304,6 +319,10 @@ function dropAt(id, x, y) {
   const hit = document.elementFromPoint(x, y);
   const slot = hit && hit.closest && hit.closest(".slot");
   const tol = Math.max(30, Math.max(c.box[2], c.box[3]) * 0.35, 44 / board.getScreenCTM().a);
+  // 離島：放進它的框裡就算對
+  const frame = inFrame(bx, by);
+  if (frame === id) { place(id); return; }
+  if (frame && !placed.has(frame) && !slot) { miss(frame); return; }
   if ((slot && slot.dataset.id === id) || Math.hypot(bx - c.label[0], by - c.label[1]) <= tol) { place(id); return; }
   // 錯了：放在哪一塊上面，就讓那塊閃一下紅色
   miss(slot && slot.dataset.id);

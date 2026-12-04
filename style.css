@@ -546,6 +546,7 @@ h2 .flag { vertical-align: -0.1em; margin-right: 4px; }
 @keyframes wrong-flash { 0%, 60% { fill: #e5533d; fill-opacity: .8; } }
 .slot.flash { animation: hint-flash .6s ease 4; }
 @keyframes hint-flash { 50% { fill: var(--highlight); fill-opacity: 1; } }
+.inset-frame.hover, #board.picking .inset-frame:hover { fill: var(--highlight); fill-opacity: .12; stroke: var(--highlight); cursor: pointer; }
 .inset-frame { fill: none; stroke: var(--dash); stroke-width: 1.2; }
 .inset-label { font-size: 9px; fill: var(--muted); }
 .county-label { font-size: 12px; font-weight: 700; fill: #1f3a33; text-anchor: middle; dominant-baseline: middle; pointer-events: none;

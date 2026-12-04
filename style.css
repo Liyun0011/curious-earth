@@ -28,6 +28,8 @@
   --th: #efeadd;
   --slogan-em: #f2a68f;
   --shadow: rgba(31, 58, 51, .08);
+  --highlight: #ff4f2e;        /* 選到的國家 */
+  --highlight-edge: #ffffff;
 }
 
 /* ---------- 深色模式：只要換掉變數，整站顏色就跟著變 ---------- */
@@ -47,15 +49,17 @@
   --ink-hover: #c9d6d0;
   --input: #202c28;
   --text-soft: #c3ccc7;
-  --land-festival: #8a4a3a;
-  --land-daily: #2f6457;
-  --land-trivia: #85672e;
+  --land-festival: #6b3a2e;
+  --land-daily: #24493f;
+  --land-trivia: #5e4a22;
   --hero-glow: #1e2b26;
   --ring-accent: #5a3b31;
   --dash: #3c4b45;
   --th: #222f2a;
   --slogan-em: #b4492e;
   --shadow: rgba(0, 0, 0, .35);
+  --highlight: #ffe14d;
+  --highlight-edge: #121a17;
   color-scheme: dark;
 }
 body { transition: background .3s, color .3s; }
@@ -111,7 +115,11 @@ a { color: inherit; }
   display: inline-flex; align-items: center; gap: 6px;
 }
 .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
-.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 700; }
+.chip[data-filter="festival"][aria-pressed="true"] { background: var(--festival); border-color: var(--festival); color: #fff; }
+.chip[data-filter="daily"][aria-pressed="true"] { background: var(--daily); border-color: var(--daily); color: #fff; }
+.chip[data-filter="trivia"][aria-pressed="true"] { background: var(--trivia); border-color: var(--trivia); color: #fff; }
+.chip[aria-pressed="true"] .dot { background: #fff !important; }
 .spacer { flex: 1; }
 select {
   font: inherit; font-size: 15px; padding: 5px 12px; border-radius: 99px;
@@ -154,9 +162,17 @@ select {
 .land.festival.explored { fill: var(--festival); }
 .land.daily.explored { fill: var(--daily); }
 .land.trivia.explored { fill: var(--trivia); }
-.land.featured:hover, .land.featured:focus { fill: var(--ink); outline: none; }
-.land.active { fill: var(--ink) !important; }
-.land.dim { opacity: .25; }
+.land.featured:hover, .land.featured:focus { filter: brightness(1.25); outline: none; }
+/* 選到的國家：亮色＋粗白邊＋光暈，其他國家變淡，一眼就看得出是哪一國 */
+#map.has-active .land:not(.active) { opacity: .45; }
+.land.active {
+  fill: var(--highlight) !important; opacity: 1 !important;
+  stroke: var(--highlight-edge); stroke-width: 2.5; paint-order: stroke;
+  filter: drop-shadow(0 0 6px var(--highlight));
+  animation: active-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes active-glow { to { filter: drop-shadow(0 0 14px var(--highlight)); } }
+.land.dim { opacity: .2 !important; }
 .pin { cursor: pointer; }
 .pin circle.core { stroke: var(--card); stroke-width: 1.4; }
 .pin.festival .core { fill: var(--festival); } .pin.festival .pulse { stroke: var(--festival); }
@@ -327,7 +343,8 @@ table.sources { width: 100%; border-collapse: collapse; background: var(--card);
 .more-wrap { text-align: center; margin-top: 24px; }
 .sources-box summary { cursor: pointer; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
 .pin { outline: none; }
-.pin.active .core, .pin:focus .core { fill: var(--ink) !important; }
+.pin.active .core, .pin:focus .core { fill: var(--highlight) !important; stroke: var(--highlight-edge); }
+.pin.active .pulse { display: block !important; stroke: var(--highlight) !important; }
 
 /* ---------- 地圖縮放 ---------- */
 #map { cursor: default; user-select: none; }

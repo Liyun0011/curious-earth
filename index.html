@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261113j">
+<link rel="stylesheet" href="style.css?v=20261204a">
 <!-- 先套用深淺色，避免畫面閃一下 -->
 <script>
   try {
@@ -105,9 +105,9 @@
   window.jsVectorMap = { addMap: function (name, data) { window.__maps[name] = data; } };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"></script>
-<script src="data.js?v=20261113j"></script>
-<script src="i18n.js?v=20261113j"></script>
-<script src="app.js?v=20261113j"></script>
+<script src="data.js?v=20261204a"></script>
+<script src="i18n.js?v=20261204a"></script>
+<script src="app.js?v=20261204a"></script>
 
 <script>
 const explored = loadExplored();
@@ -247,7 +247,7 @@ function travel(fromCode, toCode, emoji) {
   const id = ++flightId;               // 飛到一半又點別的國家，就取消上一趟
   flyLayer.innerHTML = "";
   const from = fromCode && fromCode !== toCode ? countryPoint(fromCode) : null;
-  if (!from || reduceMotion) { arrive(to, emoji, id); return; }
+  if (!from || reduceMotion) { arrive(to, emoji, id); focusCountry(toCode); return; }
 
   // 弧線：起點和終點中間往上拱，距離越遠拱越高
   const dx = to[0] - from[0], dy = to[1] - from[1];
@@ -263,10 +263,8 @@ function travel(fromCode, toCode, emoji) {
   const length = route.getTotalLength();
   const duration = Math.min(2200, Math.max(900, 700 + dist * 2));
 
-  // 地圖有放大的話，鏡頭跟著平移到目的地
-  const camFrom = { x: view.x, y: view.y };
-  const camTo = { x: to[0] - view.w / 2, y: to[1] - view.h / 2 };
-  const followCamera = zoomLevel() > 1.01;
+  // 鏡頭先拉遠到起點和終點都看得到，飛機才不會飛出畫面
+  animateView(boxView([from, to], 60), duration * 0.45);
 
   const t0 = performance.now();
   function frame(now) {
@@ -282,17 +280,72 @@ function travel(fromCode, toCode, emoji) {
     plane.setAttribute("transform", `translate(${p.x},${p.y}) rotate(${angle + 45})`);
     route.style.strokeWidth = 1.2 * k;
     route.style.strokeDasharray = `${length * e} ${length}`;    // 航線跟著飛機畫出來
-    if (followCamera) {
-      view.x = camFrom.x + (camTo.x - camFrom.x) * e;
-      view.y = camFrom.y + (camTo.y - camFrom.y) * e;
-      applyView();
-    }
     if (t < 1) requestAnimationFrame(frame);
     else {
       plane.remove();
       route.classList.add("fade");
       arrive(to, emoji, id);
+      focusCountry(toCode);
     }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ===== 鏡頭：放大到選到的國家 ===== */
+// 包住幾個點的範圍（維持地圖比例），pad 是四周留白
+function boxView(points, pad) {
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+  let w = Math.max(...xs) - Math.min(...xs) + pad * 2;
+  let h = Math.max(...ys) - Math.min(...ys) + pad * 2;
+  const ratio = full.w / full.h;
+  if (w / h < ratio) w = h * ratio; else h = w / ratio;
+  w = clamp(w, full.w / MAX_ZOOM, full.w); h = w / ratio;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
+// 以 c 為中心、寬度 w 的畫面
+function viewAround(c, w) {
+  w = clamp(w, full.w / MAX_ZOOM, full.w);
+  const h = w * full.h / full.w;
+  return { x: c[0] - w / 2, y: c[1] - h / 2, w, h };
+}
+
+// 選到國家後的畫面：小國家放大 6 倍；大國家（例如俄羅斯）縮到整個放得下
+function countryView(code) {
+  const path = svg.querySelector(`path[data-code="${code}"]`);
+  const pt = countryPoint(code);
+  if (!path) return pt ? viewAround(pt, full.w / 6) : null;
+  const b = path.getBBox();
+  const c = pt || [b.x + b.width / 2, b.y + b.height / 2];
+  // 美國這種外框會包到很遠的領土（阿拉斯加），所以最多只看全圖六成寬
+  const fit = Math.max(b.width * 1.5, b.height * 1.5 * full.w / full.h);
+  return viewAround(c, clamp(fit, full.w / 6, full.w * 0.6));
+}
+
+function focusCountry(code) {
+  const v = countryView(code);
+  if (v) animateView(v, reduceMotion ? 0 : 900);
+}
+
+// 鏡頭平滑移動到 target
+let camAnim = 0;
+function animateView(target, duration) {
+  const id = ++camAnim;
+  const from = { ...view };
+  if (!duration) { view = { ...target }; applyView(); return; }
+  const t0 = performance.now();
+  function frame(now) {
+    if (id !== camAnim) return;
+    const e = ease(Math.min(1, (now - t0) / duration));
+    // 寬度用對數內插，縮放速度看起來比較均勻
+    const w = Math.exp(Math.log(from.w) + (Math.log(target.w) - Math.log(from.w)) * e);
+    const cx = from.x + from.w / 2 + ((target.x + target.w / 2) - (from.x + from.w / 2)) * e;
+    const cy = from.y + from.h / 2 + ((target.y + target.h / 2) - (from.y + from.h / 2)) * e;
+    const h = w * full.h / full.w;
+    view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    applyView();
+    if (e < 1) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 }
@@ -346,6 +399,7 @@ function setupZoom(data) {
   // 滑鼠滾輪：以游標位置為中心縮放
   svg.addEventListener("wheel", e => {
     e.preventDefault();
+    camAnim++;
     zoomAt(clientToMap(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
 
@@ -369,6 +423,7 @@ function setupZoom(data) {
     }
     if (zoomLevel() === 1 && pointers.size < 2) return;   // 沒放大時不拖曳，讓手機可以正常捲動頁面
     suppressClick = true;
+    camAnim++;
     if (!svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId);
     const h = w * full.h / full.w;
     // 讓手指／游標底下的那一點維持在同一個地方
@@ -392,7 +447,7 @@ function setupZoom(data) {
 
   document.getElementById("zoom-in").onclick = () => zoomAt(center(), 1.6);
   document.getElementById("zoom-out").onclick = () => zoomAt(center(), 1 / 1.6);
-  document.getElementById("zoom-reset").onclick = () => { view = { ...full }; applyView(); };
+  document.getElementById("zoom-reset").onclick = () => animateView({ ...full }, 500);
 }
 
 // 記下手勢開始時的狀態：中心點、兩指距離、中心點在地圖上的位置
@@ -535,6 +590,7 @@ function select(code, index = 0, byUser = false) {
   refresh();
   if (byUser && soundOn) playTune(tuneKey(FACTS_BY_CODE[code][factIndex]), card.querySelector(".play-btn"));
   if (byUser && mapLoaded) travel(from, code, FACTS_BY_CODE[code][factIndex].emoji);
+  else if (mapLoaded) { flightId++; focusCountry(code); }
 }
 
 function renderCountry() {
@@ -563,7 +619,7 @@ function renderCountry() {
         <button class="btn" id="next">${t("map.next")}</button>
       </div>
     </div>`;
-  document.getElementById("back").onclick = () => { current = null; stopTune(); renderIntro(); refresh(); };
+  document.getElementById("back").onclick = () => { current = null; stopTune(); renderIntro(); refresh(); animateView({ ...full }, 700); };
   document.getElementById("next").onclick = () => randomPick(true);
   if (list.length > 1) {
     const go = step => { factIndex = (factIndex + step + list.length) % list.length; renderCountry(); if (soundOn) playTune(tuneKey(list[factIndex]), card.querySelector(".play-btn")); };
@@ -623,6 +679,9 @@ function randomPick(byUser = true) {
 }
 
 function refresh() {
+  svg.classList.toggle("has-active", Boolean(current));
+  const activePath = current && svg.querySelector(`path[data-code="${current}"]`);
+  if (activePath) activePath.parentNode.appendChild(activePath);
   svg.querySelectorAll("path.featured").forEach(p => {
     const code = p.dataset.code;
     p.classList.toggle("explored", explored.has(code));

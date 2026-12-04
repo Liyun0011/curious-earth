@@ -21,7 +21,7 @@ const PASS_COL = 10;     // 「編輯密碼」在第 10 欄（J）：平常存�
                          // 第一次用它編輯成功時，就會自動換成加密後的值。
 const CONTINENTS = ['亞洲', '歐洲', '美洲', '非洲', '大洋洲'];
 const CATEGORIES = ['festival', 'daily', 'trivia'];
-const EMOJIS = ['🌏', '🎉', '🍜', '🏠', '🎵', '🤔', '🐾', '🚲'];
+const EMOJIS = ['🌏', '🎉', '🍜', '🏠', '🎵', '🤔', '🐾', '🚲', '🍰', '☕', '🍣', '🌶️', '🎎', '🏮', '🎆', '💃', '⚽', '🎨', '📚', '🛕', '🏔️', '🏖️', '🌋', '🌸', '🐉', '🦁', '🐘', '🐟', '🚗', '✈️', '💰', '🗣️'];   // 要跟 data.js 的 EMOJIS 一樣
 
 // 新投稿是否直接公開：true = 送出後馬上出現在圖鑑；false = 要你在試算表勾選「公開」才會出現
 const AUTO_PUBLISH = true;
@@ -120,7 +120,7 @@ function addPost(data) {
     item.id = 'S' + now.getTime();
     sheet.appendRow([
       now, safe(item.nickname), safe(item.country), item.continent, item.category,
-      item.emoji, safe(item.title), safe(item.content), AUTO_PUBLISH, passHash(item.id, data.password)
+      item.emoji, safe(item.title), safe(item.content), AUTO_PUBLISH, passHash(data.password)
     ]);
     // 「公開」欄做成核取方塊：打勾才會顯示在網站上，取消勾選就隱藏
     sheet.getRange(sheet.getLastRow(), PUBLIC_COL).insertCheckboxes().setValue(AUTO_PUBLISH);
@@ -144,10 +144,10 @@ function findOwnRow(sheet, id, password) {
     const isHashed = /^[0-9a-f]{64}$/.test(stored);
     // 在試算表手動打 0123 這種密碼時，試算表會把它變成數字 123（吃掉開頭的 0），所以數字也要比對
     const plainOk = stored === password || (typeof raw === 'number' && /^\d+$/.test(password) && Number(password) === raw);
-    const ok = stored !== '' && (isHashed ? stored === passHash(id, password) : plainOk);
+    const ok = stored !== '' && (isHashed ? hashMatches(stored, rows[i][0], password) : plainOk);
     if (!ok) return { error: stored ? '密碼不正確' : '這則投稿沒有設定編輯密碼，請到試算表 J 欄設定' };
-    // 在試算表手動打的明碼，第一次用對之後換成加密後的值
-    if (!isHashed) sheet.getRange(i + 2, PASS_COL).setValue(passHash(id, password));
+    // 手動打的明碼、或舊格式的加密值，用對一次之後換成新的加密值
+    if (stored !== passHash(password)) sheet.getRange(i + 2, PASS_COL).setValue(passHash(password));
     return { row: i + 2, values: rows[i] };
   }
   return { error: '找不到這則投稿' };
@@ -190,9 +190,19 @@ function hidePost(data) {
   }
 }
 
-// 密碼加密：把投稿編號一起算進去，同樣的密碼在不同投稿也會變成不同的值
-function passHash(id, password) {
-  return hash('pw:' + id + ':' + password);
+// 密碼加密。注意：不能把投稿時間算進去，因為試算表存時間會去掉毫秒，讀回來就對不上了
+function passHash(password) {
+  return hash('curious-earth:pw:' + password);
+}
+
+// 比對加密後的密碼；也接受舊版的格式（舊版把含毫秒的投稿時間算進去，只好把那一秒的 1000 種可能都試一次）
+function hashMatches(stored, time, password) {
+  if (stored === passHash(password)) return true;
+  const sec = Math.floor(new Date(time).getTime() / 1000) * 1000;
+  for (let ms = 0; ms < 1000; ms++) {
+    if (stored === hash('pw:S' + (sec + ms) + ':' + password)) return true;
+  }
+  return false;
 }
 
 // SHA-256
